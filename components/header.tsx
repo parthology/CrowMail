@@ -166,7 +166,7 @@ export default function Header({ onCreateAccount, onLocaleChange, onLogin, isMob
           size="sm"
           onPress={onLocaleChange}
           className="text-gray-600 dark:text-gray-300"
-          aria-label={locale === "en" ? t("switchToChinese") : t("switchToEnglish")}
+          aria-label={locale === "en" ? t("switchToHindi") : t("switchToEnglish")}
         >
           <Languages size={18} />
         </Button>

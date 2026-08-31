@@ -1,6 +1,7 @@
 # CrowMail API Reference
 # Base URL: https://api.crowmail.sbs
 # Authentication: Bearer Token (per-user JWT) or Admin API Key (dk_xxx)
+# IMAP endpoint: imap.crowmail.sbs:993 (TLS) — see "IMAP Access" section below
 # This file is designed to be sent to AI assistants for integration help.
 
 ---
@@ -201,6 +202,51 @@ Errors:
 
 ---
 
+## IMAP Access (read inbox with any mail client)
+
+CrowMail runs a read-only IMAP server alongside the HTTP API. Use any standard mail client (Thunderbird, iOS Mail, K-9, Outlook, mutt, isync/mbsync, custom IMAP libs like Python imaplib) to open a crowmail inbox.
+
+Connection settings:
+- Host: imap.crowmail.sbs
+- Port: 993 (implicit TLS) - preferred. Port 143 also listens but rejects plaintext LOGIN.
+- Security: SSL/TLS
+- Username: full account address (e.g. user@crowmail.sbs)
+- Password: the same password used for POST /token (argon2-verified)
+- Auth mechanism: PLAIN or LOGIN (both work over TLS)
+
+Advertised capabilities: IMAP4rev1 AUTH=PLAIN AUTH=LOGIN ID IDLE NAMESPACE UIDPLUS UNSELECT LITERAL+
+
+Semantics:
+- Only one folder: INBOX. LIST "" "*" returns just INBOX.
+- UIDVALIDITY is stable per account (unix timestamp of account creation).
+- UIDs are assigned lazily on first SELECT and remain stable thereafter.
+- Read-only: APPEND, CREATE, DELETE (folder), RENAME, COPY, MOVE all return NO.
+- STORE +FLAGS \Seen / -FLAGS \Seen updates the message's seen flag (visible in web UI too).
+- STORE +FLAGS \Deleted maps to soft-delete (the same is_deleted=1 the web UI's Delete button sets).
+- IDLE is supported (25-second internal polling for new mail).
+- Messages are served from the raw MIME source (messages.raw_source in the DB), so headers, MIME parts, encodings, and attachments render byte-accurately.
+
+Rate limiting on IMAP LOGIN (protects the CPU-bound argon2 verify):
+1. Per-IP: 5 failed LOGINs in 10 min => in-process block for 1 hour.
+2. Fail2ban: same threshold, 1-hour iptables ban (survives process restart).
+3. Global: 300 LOGIN attempts per rolling 60-second window => new LOGINs get "NO Server temporarily rate-limited, try again shortly" until the window opens up. Protects against distributed proxy-rotated credential-stuffing that would defeat per-IP limits.
+
+Python imaplib example:
+
+```
+import imaplib
+m = imaplib.IMAP4_SSL("imap.crowmail.sbs", 993)
+m.login("user@crowmail.sbs", "your_password")
+m.select("INBOX")
+typ, data = m.search(None, "UNSEEN")
+for num in data[0].split():
+    _, msg = m.fetch(num, "(RFC822)")
+    print(msg[0][1].decode("utf-8", "replace"))
+m.logout()
+```
+
+---
+
 ## Real-time updates (SSE)
 
 Server-sent events for new-message notifications:
@@ -255,7 +301,18 @@ curl -X PATCH https://api.crowmail.sbs/accounts/me/password \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"old_password":"MyPassword1!","new_password":"NewPass1234!"}'
 
-# 6. Delete account
+# 6. Read the inbox via IMAP instead of the HTTP API (any mail client works)
+#    Host: imap.crowmail.sbs   Port: 993 SSL/TLS
+#    User: test@crowmail.sbs   Pass: MyPassword1!
+openssl s_client -connect imap.crowmail.sbs:993 -crlf -quiet <<EOF
+a1 LOGIN test@crowmail.sbs MyPassword1!
+a2 SELECT INBOX
+a3 UID SEARCH UNSEEN
+a4 UID FETCH 1:* (UID FLAGS ENVELOPE)
+a5 LOGOUT
+EOF
+
+# 7. Delete account
 ACCOUNT_ID=$(curl -s https://api.crowmail.sbs/me -H "Authorization: Bearer $TOKEN" | jq -r .id)
 curl -X DELETE "https://api.crowmail.sbs/accounts/$ACCOUNT_ID" \
   -H "Authorization: Bearer $TOKEN"

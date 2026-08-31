@@ -1,12 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server"
 
 // Default API provider (for backward compatibility)
-const DEFAULT_API_BASE_URL = "https://api.crowmail.sbs"
+// Server-side: prefer the internal Docker network URL to avoid round-tripping
+// through Cloudflare + DNS from inside the container. Fall back to public URL
+// for local dev.
+const INTERNAL_API_BASE_URL = process.env.INTERNAL_API_BASE_URL || "http://backend:3001"
+const PUBLIC_API_BASE_URL   = "https://api.crowmail.sbs"
 
 // Get the API provider's base URL from the request headers
 function getApiBaseUrl(request: NextRequest): string {
   const providerBaseUrl = request.headers.get("X-API-Provider-Base-URL")
-  return providerBaseUrl || DEFAULT_API_BASE_URL
+  // Only override with a custom provider (like Mail.tm) if it was actually set.
+  // For our own default provider, always use the internal Docker URL so the
+  // Next.js server-side fetch stays inside the compose network.
+  if (providerBaseUrl && !providerBaseUrl.startsWith(PUBLIC_API_BASE_URL)) {
+    return providerBaseUrl
+  }
+  return INTERNAL_API_BASE_URL
 }
 
 async function handleRequest(

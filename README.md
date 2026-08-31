@@ -20,7 +20,8 @@
 - 🎨 **Modern UI** — HeroUI + Tailwind, light + dark themes; email HTML rendered in a sandboxed iframe with links opening in new tabs
 - 🔄 **Real-time Updates** — Mercure SSE push
 - 📧 **Multi-account** — Manage several inboxes in the browser, switch between them from the header dropdown
-- 🔐 **Self-service password change** — users can rotate their inbox password from the account menu
+- 🔐 **Self-service password change** — users can rotate their inbox password from the account menu (also updates IMAP login)
+- 📮 **IMAP client support** — read your inbox in Thunderbird, iOS Mail, K-9, Outlook, or any standard mail client at `imap.<domain>:993` (read-only)
 - 🔧 **Multi-API Provider** — Switch between your CrowMail backend and Mail.tm
 - 🔑 **API Key Support** — Optional key for private domains
 - 🔗 **Open Source** — MIT

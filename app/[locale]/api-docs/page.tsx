@@ -23,6 +23,7 @@ import {
   Server,
   FileText,
   Info,
+  Inbox,
 } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
 import { useRouter, usePathname } from "@/i18n/navigation"
@@ -319,6 +320,48 @@ export default function ApiDocsPage() {
                   {t("apiKeyDescription_post")}
                 </p>
               </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <h2 className="text-2xl font-semibold flex items-center gap-2">
+                <Inbox size={20} /> {t("imapTitle")}
+              </h2>
+            </CardHeader>
+            <CardBody className="space-y-3">
+              <p className="text-default-600">{t("imapDescription")}</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <tbody>
+                    <tr className="border-b border-default-200">
+                      <td className="py-2 pr-4 font-semibold">{t("imapServerLabel")}</td>
+                      <td className="py-2"><NextCode>imap.crowmail.sbs</NextCode></td>
+                    </tr>
+                    <tr className="border-b border-default-200">
+                      <td className="py-2 pr-4 font-semibold">{t("imapPortLabel")}</td>
+                      <td className="py-2"><NextCode>993</NextCode> {t("imapPortNote")}</td>
+                    </tr>
+                    <tr className="border-b border-default-200">
+                      <td className="py-2 pr-4 font-semibold">{t("imapSecurityLabel")}</td>
+                      <td className="py-2">{t("imapSecurityValue")}</td>
+                    </tr>
+                    <tr className="border-b border-default-200">
+                      <td className="py-2 pr-4 font-semibold">{t("imapUsernameLabel")}</td>
+                      <td className="py-2">{t("imapUsernameValue")}</td>
+                    </tr>
+                    <tr className="border-b border-default-200">
+                      <td className="py-2 pr-4 font-semibold">{t("imapPasswordLabel")}</td>
+                      <td className="py-2">{t("imapPasswordValue")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 pr-4 font-semibold">{t("imapAuthLabel")}</td>
+                      <td className="py-2">{t("imapAuthValue")}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-default-500 text-xs mt-2">{t("imapNote")}</p>
             </CardBody>
           </Card>
 
