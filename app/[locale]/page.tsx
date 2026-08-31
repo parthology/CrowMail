@@ -199,7 +199,7 @@ function MainContent() {
     }
 
     if (item === "discord") {
-      window.open("https://discord.gg/crowmail", "_blank", "noopener,noreferrer")
+      window.open("https://discord.gg/CgFSHuwjQD", "_blank", "noopener,noreferrer")
       return
     }
 
